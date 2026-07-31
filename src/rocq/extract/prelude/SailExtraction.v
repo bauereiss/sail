@@ -69,6 +69,7 @@ Separate Extraction
   Semantics.Make
   TransferBitvectorInterval.Ops
   ZAst.ExpBuilder
+  ZAst.UnitBuilder
   ZAst.Make
   ZAst.Residual
   Domain.Lattice

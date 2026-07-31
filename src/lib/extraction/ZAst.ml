@@ -80,6 +80,113 @@ let unwrap_arm = function
    | Pat_exp (pat0, body) -> ((pat0, None), body)
    | Pat_when (pat0, guard, body) -> ((pat0, (Some guard)), body))
 
+module UnitBuilder =
+ functor (Tannot:S) ->
+ struct
+  type t = unit
+
+  (** val mk_app : Tannot.t annot -> id -> t list -> unit **)
+
+  let mk_app _ _ _ =
+    ()
+
+  (** val mk_config : Tannot.t annot -> string list -> unit **)
+
+  let mk_config _ _ =
+    ()
+
+  (** val mk_id : Tannot.t annot -> id -> unit **)
+
+  let mk_id _ _ =
+    ()
+
+  (** val mk_block : Tannot.t annot -> t list -> unit **)
+
+  let mk_block _ _ =
+    ()
+
+  (** val mk_exit : Tannot.t annot -> t -> unit **)
+
+  let mk_exit _ _ =
+    ()
+
+  (** val mk_ite : Tannot.t annot -> t -> t -> t -> unit **)
+
+  let mk_ite _ _ _ _ =
+    ()
+
+  (** val mk_list : Tannot.t annot -> list_case -> t list -> unit **)
+
+  let mk_list _ _ _ =
+    ()
+
+  (** val mk_literal : Tannot.t annot -> lit -> unit **)
+
+  let mk_literal _ _ =
+    ()
+
+  (** val mk_match :
+      Tannot.t annot -> match_case -> t -> ((Tannot.t pat * t option) * t)
+      list -> unit **)
+
+  let mk_match _ _ _ _ =
+    ()
+
+  (** val mk_pair : Tannot.t annot -> pair_case -> t -> t -> unit **)
+
+  let mk_pair _ _ _ _ =
+    ()
+
+  (** val mk_ref : Tannot.t annot -> id -> unit **)
+
+  let mk_ref _ _ =
+    ()
+
+  (** val mk_return : Tannot.t annot -> t -> unit **)
+
+  let mk_return _ _ =
+    ()
+
+  (** val mk_inline : Tannot.t annot -> t -> unit **)
+
+  let mk_inline _ _ =
+    ()
+
+  (** val mk_single : Tannot.t annot -> single_case -> t -> unit **)
+
+  let mk_single _ _ _ =
+    ()
+
+  (** val mk_var :
+      Tannot.t annot -> Tannot.t zlexp -> t list -> t -> t -> unit **)
+
+  let mk_var _ _ _ _ _ =
+    ()
+
+  (** val mk_assign :
+      Tannot.t annot -> Tannot.t zlexp -> t list -> t -> unit **)
+
+  let mk_assign _ _ _ _ =
+    ()
+
+  (** val mk_undef : Tannot.t annot -> unit **)
+
+  let mk_undef _ =
+    ()
+
+  (** val mk_struct :
+      Tannot.t annot -> struct_name -> (id * t) list -> unit **)
+
+  let mk_struct _ _ _ =
+    ()
+
+  (** val mk_struct_update :
+      Tannot.t annot -> struct_name -> t -> (id * t) list -> unit **)
+
+  let mk_struct_update _ _ _ _ =
+    ()
+ end
+
 module ExpBuilder =
  functor (Tannot:S) ->
  struct

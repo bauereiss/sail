@@ -74,6 +74,53 @@ and ('v, 'r, 's, 'a) zexp =
 
 val unwrap_arm : 'a1 pexp -> ('a1 pat * 'a1 exp option) * 'a1 exp
 
+module UnitBuilder :
+ functor (Tannot:S) ->
+ sig
+  type t = unit
+
+  val mk_app : Tannot.t annot -> id -> t list -> unit
+
+  val mk_config : Tannot.t annot -> string list -> unit
+
+  val mk_id : Tannot.t annot -> id -> unit
+
+  val mk_block : Tannot.t annot -> t list -> unit
+
+  val mk_exit : Tannot.t annot -> t -> unit
+
+  val mk_ite : Tannot.t annot -> t -> t -> t -> unit
+
+  val mk_list : Tannot.t annot -> list_case -> t list -> unit
+
+  val mk_literal : Tannot.t annot -> lit -> unit
+
+  val mk_match :
+    Tannot.t annot -> match_case -> t -> ((Tannot.t pat * t option) * t) list
+    -> unit
+
+  val mk_pair : Tannot.t annot -> pair_case -> t -> t -> unit
+
+  val mk_ref : Tannot.t annot -> id -> unit
+
+  val mk_return : Tannot.t annot -> t -> unit
+
+  val mk_inline : Tannot.t annot -> t -> unit
+
+  val mk_single : Tannot.t annot -> single_case -> t -> unit
+
+  val mk_var : Tannot.t annot -> Tannot.t zlexp -> t list -> t -> t -> unit
+
+  val mk_assign : Tannot.t annot -> Tannot.t zlexp -> t list -> t -> unit
+
+  val mk_undef : Tannot.t annot -> unit
+
+  val mk_struct : Tannot.t annot -> struct_name -> (id * t) list -> unit
+
+  val mk_struct_update :
+    Tannot.t annot -> struct_name -> t -> (id * t) list -> unit
+ end
+
 module ExpBuilder :
  functor (Tannot:S) ->
  sig
