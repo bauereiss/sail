@@ -912,7 +912,7 @@ module Make (Lattice : SAIL_VALUE) = struct
   let mk_e e = E_aux (e, unknown_annot)
   let mk_p p = P_aux (p, unknown_annot)
 
-  let desugar_for var from_e to_e amount_e ord body =
+  let desugar_for ~var ~from_e ~to_e ~amount_e ~ord ~body =
     let cmp_id, op_id =
       match ord with
       | Ord_aux (Ord_inc, _) -> (mk_id "gt_int", mk_id "add_int")
@@ -931,7 +931,7 @@ module Make (Lattice : SAIL_VALUE) = struct
      repeat body until cond => { body; if cond then () else repeat body until cond }
 
    Same iteration-by-iteration unfold story as [E_for]. *)
-  let desugar_loop kind measure cond body =
+  let desugar_loop ~kind ~measure ~cond ~body =
     match kind with
     | While ->
         let recurse = mk_e (E_loop (While, measure, cond, body)) in
@@ -947,9 +947,9 @@ module Make (Lattice : SAIL_VALUE) = struct
   let preprocess_focus p =
     match p.focus with
     | Extraction.Datatypes.Coq_inl (E_aux (E_for (var, from_e, to_e, amount_e, ord, body), _)) ->
-        { p with focus = Extraction.Datatypes.Coq_inl (desugar_for var from_e to_e amount_e ord body) }
+        { p with focus = Extraction.Datatypes.Coq_inl (desugar_for ~var ~from_e ~to_e ~amount_e ~ord ~body) }
     | Extraction.Datatypes.Coq_inl (E_aux (E_loop (kind, measure, cond, body), _)) ->
-        { p with focus = Extraction.Datatypes.Coq_inl (desugar_loop kind measure cond body) }
+        { p with focus = Extraction.Datatypes.Coq_inl (desugar_loop ~kind ~measure ~cond ~body) }
     | _ -> p
 
   let mk_interpreter ~inlining gstate =

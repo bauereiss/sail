@@ -88,6 +88,33 @@ module Make (L : SAIL_VALUE) : sig
       identifiers are in scope. *)
   val from_exp_with_globals : gstate -> Type_check.tannot exp -> partial_state
 
+  (** Unroll one iteration of [foreach (v from F to T by A in ord) body] into:
+
+      [if cmp(F, T) then () else let v = F in { body; for v from op(v, A) to T by A ord body }]
+
+      where [cmp] is [gt_int] (resp. [lt_int]) and [op] is [add_int] (resp. [sub_int]) for [Ord_inc] (resp. [Ord_dec]).
+  *)
+  val desugar_for :
+    var:id ->
+    from_e:Type_check.tannot exp ->
+    to_e:Type_check.tannot exp ->
+    amount_e:Type_check.tannot exp ->
+    ord:order ->
+    body:Type_check.tannot exp ->
+    Type_check.tannot exp
+
+  (** Unroll one iteration of [while] / [repeat] loops:
+
+      [while cond do body] => [if cond then { body; while cond do body } else ()]
+
+      [repeat body until cond] => [{ body; if cond then () else repeat body until cond }] *)
+  val desugar_loop :
+    kind:loop ->
+    measure:Type_check.tannot in_place_loop_measure ->
+    cond:Type_check.tannot exp ->
+    body:Type_check.tannot exp ->
+    Type_check.tannot exp
+
   val partial_state_ctx : partial_state -> Zinterp.t
 
   val string_of_focus : partial_state -> string
