@@ -49,7 +49,7 @@ val add_match : id -> 'a1 binding -> 'a1 match_result -> 'a1 match_result
 
 val neg_match : 'a1 match_result -> 'a1 match_result
 
-val or_match : value match_result -> value match_result -> value match_result
+val or_match : 'a1 match_result -> 'a1 match_result -> 'a1 match_result
 
 val binds_id : id -> 'a1 pat -> bool
 

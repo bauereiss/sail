@@ -176,6 +176,10 @@ module Dom :
    sig
     val match_bitvector_lit : bit list -> Dbv.t -> value match_result
 
+    val simple_maybe_match : 'a1 match_result
+
+    val ensure_maybe_match : 'a1 match_result -> 'a1 match_result
+
     val pattern_match_literal : lit -> value -> value match_result
 
     val pattern_match : Tannot.t pat -> value -> value match_result

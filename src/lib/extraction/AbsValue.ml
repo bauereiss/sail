@@ -798,21 +798,36 @@ module Dom =
            else MaybeMatched empty_bindings
       else Unmatched
 
+    (** val simple_maybe_match : 'a1 match_result **)
+
+    let simple_maybe_match =
+      MaybeMatched empty_bindings
+
+    (** val ensure_maybe_match : 'a1 match_result -> 'a1 match_result **)
+
+    let ensure_maybe_match r = match r with
+    | Matched bs -> MaybeMatched bs
+    | _ -> r
+
     (** val pattern_match_literal : lit -> value -> value match_result **)
 
     let pattern_match_literal l v =
       let L_aux (aux, _) = l in
       (match aux with
-       | L_unit -> (match v with
-                    | V_unit -> simple_match
-                    | _ -> Unmatched)
+       | L_unit ->
+         (match v with
+          | V_unit -> simple_match
+          | V_top -> simple_maybe_match
+          | _ -> Unmatched)
        | L_true ->
          (match v with
           | V_bool b -> if b then simple_match else Unmatched
+          | V_top -> simple_maybe_match
           | _ -> Unmatched)
        | L_false ->
          (match v with
           | V_bool b -> if b then Unmatched else simple_match
+          | V_top -> simple_maybe_match
           | _ -> Unmatched)
        | L_num n ->
          (match v with
@@ -822,22 +837,27 @@ module Dom =
                  then simple_match
                  else MaybeMatched empty_bindings
             else Unmatched
+          | V_top -> simple_maybe_match
           | _ -> Unmatched)
        | L_hex s ->
          (match v with
           | V_bitvector vs -> match_bitvector_lit (of_hex_lit s) vs
+          | V_top -> simple_maybe_match
           | _ -> Unmatched)
        | L_bin s ->
          (match v with
           | V_bitvector vs -> match_bitvector_lit (of_bin_lit s) vs
+          | V_top -> simple_maybe_match
           | _ -> Unmatched)
        | L_string s1 ->
          (match v with
           | V_string s2 -> simple_match_when ((=) s1 s2)
+          | V_top -> simple_maybe_match
           | _ -> Unmatched)
        | L_real r1 ->
          (match v with
           | V_real r2 -> simple_match_when (coq_Qeq_bool r1 r2.this)
+          | V_top -> simple_maybe_match
           | _ -> Unmatched))
 
     (** val pattern_match : Tannot.t pat -> value -> value match_result **)
@@ -896,9 +916,7 @@ module Dom =
                            m)
                          (Big_int_Z.succ_big_int Big_int_Z.zero_big_int)
                     then inner
-                    else (match inner with
-                          | Matched b -> MaybeMatched b
-                          | _ -> inner)
+                    else ensure_maybe_match inner
                else Unmatched
              | None -> Unmatched)
           | V_top -> simple_match

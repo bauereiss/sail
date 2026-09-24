@@ -148,7 +148,7 @@ let neg_match = function
 | Unmatched -> simple_match
 
 (** val or_match :
-    value match_result -> value match_result -> value match_result **)
+    'a1 match_result -> 'a1 match_result -> 'a1 match_result **)
 
 let or_match l r =
   match l with

@@ -1889,6 +1889,14 @@ Module Dom (DZ : SAIL_INT) (Dbv : SAIL_BITS) (T : SAIL_BITS_INT Dbv DZ) <: SAIL_
         else MaybeMatched (empty_bindings value)
       else Unmatched.
 
+    Definition simple_maybe_match (V : Set) : match_result V := MaybeMatched (empty_bindings V).
+
+    Definition ensure_maybe_match {V : Set} (r : match_result V) : match_result V :=
+      match r with
+      | Matched bs => MaybeMatched bs
+      | MaybeMatched _ | Unmatched => r
+      end.
+
     Definition pattern_match_literal (l : Ast.lit) (v : value) : match_result value :=
       let 'Ast.L_aux aux annot := l in
       match (aux, v) with
@@ -1908,6 +1916,7 @@ Module Dom (DZ : SAIL_INT) (Dbv : SAIL_BITS) (T : SAIL_BITS_INT Dbv DZ) <: SAIL_
       | (Ast.L_bin s,     V_bitvector vs) => match_bitvector_lit (of_bin_lit s) vs
       | (Ast.L_string s1, V_string s2   ) => simple_match_when value (String.eqb s1 s2)
       | (Ast.L_real r1,   V_real r2     ) => simple_match_when value (QArith_base.Qeq_bool r1 r2)
+      | (_,               V_top         ) => simple_maybe_match value
       | _ => Unmatched
       end.
 
@@ -1983,14 +1992,14 @@ Module Dom (DZ : SAIL_INT) (Dbv : SAIL_BITS) (T : SAIL_BITS_INT Dbv DZ) <: SAIL_
                        but the residual evaluator should still consider the
                        other arms). *)
                     if Nat.eqb (size m) 1 then inner
-                    else match inner with
-                         | Matched b => MaybeMatched b
-                         | other => other
-                         end
+                    else ensure_maybe_match inner
               else
                 Unmatched
               end
-          | V_top => simple_match value
+          | V_top =>
+              (* What about bindings in [ps]? Might want to create a [V_ctor] value with
+                 [V_top] parameters and recurse. *)
+              simple_match value
           | _ => Unmatched
           end
       | Ast.P_struct _ field_pats _ =>

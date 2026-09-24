@@ -522,7 +522,7 @@ Definition neg_match {V : Set} (r : match_result V) : match_result V :=
   | Matched _ => Unmatched
   end.
 
-Definition or_match (l r : match_result value) : match_result value :=
+Definition or_match {V : Set} (l r : match_result V) : match_result V :=
   match (l, r) with
   | (Matched l_b, _) => Matched l_b
   | (_, Matched r_b) => Matched r_b
