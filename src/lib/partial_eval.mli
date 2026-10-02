@@ -61,6 +61,8 @@ module type SAIL_VALUE = sig
   val initial_primops : (t list -> t) Util.StringMap.t
 end
 
+module Tannot : Extraction.TypeAnnot.S with type t = Type_check.tannot
+
 module AbsValue : SAIL_VALUE
 
 module Make (L : SAIL_VALUE) : sig
