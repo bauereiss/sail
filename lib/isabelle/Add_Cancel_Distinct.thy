@@ -52,7 +52,7 @@ fun mk_sum _ [ct] = ct
   | mk_sum _ [] = raise TERM ("mk_sum", [])
   | mk_sum plus (x :: y :: zs) = Thm.mk_binop plus x (mk_sum plus (y :: zs))
 
-fun simp_only ctxt thms = simp_tac ((put_simpset HOL_basic_ss ctxt) addsimps thms)
+fun simp_only ctxt thms = simp_tac (put_simpset HOL_basic_ss ctxt |> Simplifier.add_simps thms)
 
 fun mk_meta_eq ctxt x y = let
     val eq = Logic.mk_equals (Thm.term_of x, Thm.term_of y)
