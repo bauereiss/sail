@@ -120,6 +120,10 @@ let lem_rewrites =
     ("pattern_literals", [Literal_arg "lem"]);
     ("recheck_defs", []);
     ("guarded_pats", []);
+    (* Only active with --Oconstant-fold; e.g. removes code for other
+       configurations guarded by conditions on configuration constants. *)
+    ("constant_fold", [String_arg "lem"]);
+    ("recheck_defs", []);
     (* ("register_ref_writes", rewrite_register_ref_writes); *)
     ("nexp_ids", []);
     ("split", [String_arg "execute"]);
