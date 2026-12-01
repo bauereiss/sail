@@ -176,6 +176,19 @@ type fixed = { registers : tannot exp Bindings.t; fields : tannot exp Bindings.t
 
 let no_fixed = { registers = Bindings.empty; fields = Bindings.empty }
 
+(* A conservative syntactic check for expressions without side effects: only
+   literals, non-register identifiers, field accesses, tuples, and calls of
+   pure externs on such expressions. *)
+let rec side_effect_free (E_aux (e, annot)) =
+  let env = env_of_annot annot in
+  match e with
+  | E_lit _ -> true
+  | E_id id -> not (Env.is_register id env)
+  | E_typ (_, e) | E_field (e, _) -> side_effect_free e
+  | E_tuple es | E_vector es -> List.for_all side_effect_free es
+  | E_app (id, args) -> (try Env.is_pure_extern id env with _ -> false) && List.for_all side_effect_free args
+  | _ -> false
+
 let rw_exp fixed target ok not_ok istate =
   let evaluate e_aux annot =
     let initial_monad = Interpreter.Monad.pure (E_aux (e_aux, annot)) in
@@ -215,7 +228,15 @@ let rw_exp fixed target ok not_ok istate =
         | Some exp ->
             ok ();
             exp
-        | None -> E_aux (e_aux, annot)
+        | None -> (
+            (* An identifier with a singleton integer type, e.g. a top-level
+               constant such as xlen after configuration, has a known value. *)
+            match destruct_atom_nexp (env_of_annot annot) (typ_of_annot annot) with
+            | Some (Nexp_aux (Nexp_constant c, _)) when not (Env.is_register id (env_of_annot annot)) ->
+                ok ();
+                E_aux (E_lit (L_aux (L_num c, fst annot)), annot)
+            | _ | (exception _) -> E_aux (e_aux, annot)
+          )
       )
     | E_field (E_aux (E_id id, _), field) -> (
         match Bindings.find_opt id fixed.fields with
@@ -228,6 +249,15 @@ let rw_exp fixed target ok not_ok istate =
           )
         | None -> E_aux (e_aux, annot)
       )
+    (* A let binding a side-effect-free expression around a constant, e.g. as
+       produced for pattern guards, is just the constant. *)
+    | E_let (_, bind, (E_aux (E_lit _, _) as body)) when side_effect_free bind ->
+        ok ();
+        body
+    | E_app (id, [arg; (E_aux (E_lit (L_aux (L_false, _)), _) as false_exp)])
+      when is_and_bool id && side_effect_free arg ->
+        ok ();
+        false_exp
     (* Short-circuit boolean operators with constants *)
     | E_app (id, [(E_aux (E_lit (L_aux (L_false, _)), _) as false_exp); _]) when is_and_bool id ->
         ok ();
@@ -235,7 +265,11 @@ let rw_exp fixed target ok not_ok istate =
     | E_app (id, [(E_aux (E_lit (L_aux (L_true, _)), _) as true_exp); _]) when is_or_bool id ->
         ok ();
         true_exp
-    | E_app (_, args) when List.for_all is_constant args -> evaluate e_aux annot
+    (* Keep the size casts inserted for theorem prover backends. *)
+    | E_app (id, args)
+      when List.for_all is_constant args
+           && not (List.mem (string_of_id id) ["bitvector_cast_in"; "bitvector_cast_out"]) ->
+        evaluate e_aux annot
     | E_typ (typ, (E_aux (E_lit _, _) as lit)) ->
         ok ();
         lit
