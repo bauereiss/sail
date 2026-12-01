@@ -3192,21 +3192,17 @@ module MonoRewrites = struct
       (* ones @ variable *)
       | [E_aux (E_app (ones1, [len1]), _); (E_aux (E_id _, _) as vector2)] when is_ones ones1 && not (is_constant len1)
         ->
-          let one = mk_exp (E_lit (mk_lit (L_num (Z.of_int 1)))) in
+          (* ones(len1) @ v = not(zero_extend(not(v), len1 + length(v))).  (The
+             previous rewrite to update_subrange_bits(ones(total), length(v) - 1, 0, v)
+             was ill-typed when v is empty.) *)
           let len2 = mk_exp (E_app (mk_id "length", [vector2])) in
           let total = mk_infix_exp len1 (mk_operator "+") len2 in
           try_cast_to_typ
-            (E_aux
-               ( E_app
-                   ( mk_id "update_subrange_bits",
-                     [
-                       E_aux (E_app (ones1, [total]), (Unknown, empty_tannot));
-                       mk_infix_exp len2 (mk_operator "-") one;
-                       mk_exp (E_lit (mk_lit (L_num Z.zero)));
-                       vector2;
-                     ]
-                   ),
-                 (Unknown, empty_tannot)
+            (mk_exp
+               (E_app
+                  ( mk_id "not_vec",
+                    [mk_exp (E_app (mk_id "sail_zero_extend", [mk_exp (E_app (mk_id "not_vec", [vector2])); total]))]
+                  )
                )
             )
       (* variable-range @ variable-range *)
