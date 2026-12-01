@@ -187,7 +187,28 @@ let rec rewrite_nexp_ids env (Nexp_aux (nexp, l) as nexp_aux) =
   | Nexp_minus (nexp1, nexp2) -> Nexp_aux (Nexp_minus (rewrite_nexp_ids env nexp1, rewrite_nexp_ids env nexp2), l)
   | Nexp_exp nexp -> Nexp_aux (Nexp_exp (rewrite_nexp_ids env nexp), l)
   | Nexp_neg nexp -> Nexp_aux (Nexp_neg (rewrite_nexp_ids env nexp), l)
+  | Nexp_if (i, t, e) ->
+      (* Rewrite the condition as well, so that e.g. "if xlen == 32 then 6 else 9"
+         can be resolved once xlen is known. *)
+      nexp_simp (Nexp_aux (Nexp_if (rewrite_nc_ids env i, rewrite_nexp_ids env t, rewrite_nexp_ids env e), l))
   | _ -> nexp_aux
+
+and rewrite_nc_ids env (NC_aux (nc, l) as nc_aux) =
+  let rewrite_arg (A_aux (arg, l) as arg_aux) =
+    match arg with A_nexp nexp -> A_aux (A_nexp (rewrite_nexp_ids env nexp), l) | _ -> arg_aux
+  in
+  match nc with
+  | NC_equal (a1, a2) -> NC_aux (NC_equal (rewrite_arg a1, rewrite_arg a2), l)
+  | NC_not_equal (a1, a2) -> NC_aux (NC_not_equal (rewrite_arg a1, rewrite_arg a2), l)
+  | NC_ge (n1, n2) -> NC_aux (NC_ge (rewrite_nexp_ids env n1, rewrite_nexp_ids env n2), l)
+  | NC_gt (n1, n2) -> NC_aux (NC_gt (rewrite_nexp_ids env n1, rewrite_nexp_ids env n2), l)
+  | NC_le (n1, n2) -> NC_aux (NC_le (rewrite_nexp_ids env n1, rewrite_nexp_ids env n2), l)
+  | NC_lt (n1, n2) -> NC_aux (NC_lt (rewrite_nexp_ids env n1, rewrite_nexp_ids env n2), l)
+  | NC_set (n, nums) -> NC_aux (NC_set (rewrite_nexp_ids env n, nums), l)
+  | NC_or (nc1, nc2) -> NC_aux (NC_or (rewrite_nc_ids env nc1, rewrite_nc_ids env nc2), l)
+  | NC_and (nc1, nc2) -> NC_aux (NC_and (rewrite_nc_ids env nc1, rewrite_nc_ids env nc2), l)
+  | NC_app (id, args) -> NC_aux (NC_app (id, List.map rewrite_arg args), l)
+  | NC_id _ | NC_true | NC_false | NC_var _ -> nc_aux
 
 let rewrite_ast_nexp_ids, _rewrite_typ_nexp_ids =
   let rec rewrite_typ env (Typ_aux (typ, l) as typ_aux) =
