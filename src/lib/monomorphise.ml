@@ -4363,7 +4363,14 @@ module ToplevelNexpRewrites = struct
         if Typ.compare typ_full typ' == 0 then (
           match t with
           | Typ_app (f, args) ->
-              let in_arg nexp_map (A_aux (arg, l) as arg_full) =
+              let in_arg nexp_map arg_full =
+                (* Simplify first, so that e.g. "if 64 == 32 then 6 else 9"
+                   is recognised as a constant. *)
+                let (A_aux (arg, l) as arg_full) =
+                  match arg_full with
+                  | A_aux (A_nexp nexp, l) -> A_aux (A_nexp (nexp_simp nexp), l)
+                  | _ -> arg_full
+                in
                 match arg with
                 | A_typ typ ->
                     let nexp_map, typ' = rewrite_typ_in_spec env nexp_map typ in
@@ -4557,9 +4564,14 @@ module ToplevelNexpRewrites = struct
       | Typ_tuple typs -> Typ_aux (Typ_tuple (List.map expand_type typs), l)
       (* TODO: another potential shadowing hazard *)
       | Typ_exist (kids, nc, typ') -> Typ_aux (Typ_exist (kids, nc, expand_type typ'), l)
+      | Typ_id id when Bindings.mem id additions_map -> expand_type (Typ_aux (Typ_app (id, []), l))
       | Typ_app (id, ty_args) -> (
+          let expand_arg (A_aux (arg, l) as full_arg) =
+            match arg with A_typ typ -> A_aux (A_typ (expand_type typ), l) | _ -> full_arg
+          in
+          let ty_args = List.map expand_arg ty_args in
           match Bindings.find_opt id additions_map with
-          | None -> full_typ
+          | None -> Typ_aux (Typ_app (id, ty_args), l)
           | Some (original_tyqs, nexp_map) ->
               let instantiation =
                 List.fold_left2
@@ -4619,6 +4631,9 @@ module ToplevelNexpRewrites = struct
         | Def_val vs -> Def_val (rw_spec vs)
         | Def_type td -> Def_type (rw_typedef td)
         | Def_register reg -> Def_register (rw_register reg)
+        | Def_outcome (OV_aux (OV_outcome (oid, TypSchm_aux (TypSchm_ts (tq, typ), ta), args), ol), odefs) ->
+            (* Nested definitions are handled by the recursion in rewrite_def below. *)
+            Def_outcome (OV_aux (OV_outcome (oid, TypSchm_aux (TypSchm_ts (tq, expand_type typ), ta), args), ol), odefs)
         | def -> def
       in
       rewrite_def rws (Def_aux (aux', def_annot))
