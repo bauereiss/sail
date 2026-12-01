@@ -505,8 +505,10 @@ and replace_typ_arg_size ctxt env (A_aux (ta, a) as targ) =
   | A_bool _ -> Some targ
 
 let make_printable_type ctxt env typ =
-  if contains_t_pp_var ctxt typ then (try replace_typ_size ctxt env (Env.expand_synonyms env typ) with _ -> None)
-  else Some typ
+  (* Expand synonyms first: definitions of synonyms with sizes that cannot be
+     expressed in Lem are omitted (see doc_typdef_lem). *)
+  let typ = if !Monomorphise.opt_mwords then (try Env.expand_synonyms env typ with _ -> typ) else typ in
+  if contains_t_pp_var ctxt typ then (try replace_typ_size ctxt env typ with _ -> None) else Some typ
 
 let doc_tannot_lem ctxt env eff typ =
   match make_printable_type ctxt env typ with
@@ -1258,6 +1260,14 @@ let typq_to_print params_to_print id typq =
 
 let doc_typdef_lem params_to_print env (TD_aux (td, (l, annot))) =
   match td with
+  | TD_abbrev (id, typq, A_aux (A_typ typ, _))
+    when let typq_to_print = typq_to_print params_to_print id typq in
+         let printed_params = NexpSet.of_list (List.map orig_nexp (kid_nexps_of_typquant typq_to_print)) in
+         not (NexpSet.subset (lem_nexps_of_typ params_to_print typ) printed_params) ->
+      (* The right-hand side would mention type variables (e.g. for sizes
+         such as 'v - 12) that are not parameters of the Lem abbreviation.
+         Uses of such synonyms are expanded, so omit the definition. *)
+      empty
   | TD_abbrev (id, typq, A_aux (A_typ typ, _)) ->
       let typq_to_print = typq_to_print params_to_print id typq in
       let typschm = TypSchm_aux (TypSchm_ts (typq, typ), l) in
