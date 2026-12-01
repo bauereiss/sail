@@ -184,8 +184,27 @@ let doc_nexp_lem nexp =
         | Nexp_minus (n1, n2) -> mangle_nexp n1 ^ "_minus_" ^ mangle_nexp n2
         | Nexp_exp n -> "exp_" ^ mangle_nexp n
         | Nexp_neg n -> "neg_" ^ mangle_nexp n
+        | Nexp_if (i, t, e) -> "if_" ^ mangle_nc i ^ "_then_" ^ mangle_nexp t ^ "_else_" ^ mangle_nexp e
         | _ ->
             raise (Reporting.err_unreachable l __POS__ ("cannot pretty-print nexp \"" ^ string_of_nexp full_nexp ^ "\""))
+      and mangle_nc (NC_aux (nc, _)) =
+        let mangle_arg (A_aux (arg, _)) =
+          match arg with
+          | A_nexp n -> mangle_nexp n
+          | _ -> raise (Reporting.err_unreachable l __POS__ ("cannot pretty-print nexp \"" ^ string_of_nexp full_nexp ^ "\""))
+        in
+        match nc with
+        | NC_equal (a1, a2) -> mangle_arg a1 ^ "_eq_" ^ mangle_arg a2
+        | NC_not_equal (a1, a2) -> mangle_arg a1 ^ "_neq_" ^ mangle_arg a2
+        | NC_ge (n1, n2) -> mangle_nexp n1 ^ "_ge_" ^ mangle_nexp n2
+        | NC_gt (n1, n2) -> mangle_nexp n1 ^ "_gt_" ^ mangle_nexp n2
+        | NC_le (n1, n2) -> mangle_nexp n1 ^ "_le_" ^ mangle_nexp n2
+        | NC_lt (n1, n2) -> mangle_nexp n1 ^ "_lt_" ^ mangle_nexp n2
+        | NC_and (nc1, nc2) -> mangle_nc nc1 ^ "_and_" ^ mangle_nc nc2
+        | NC_or (nc1, nc2) -> mangle_nc nc1 ^ "_or_" ^ mangle_nc nc2
+        | NC_true -> "true"
+        | NC_false -> "false"
+        | _ -> raise (Reporting.err_unreachable l __POS__ ("cannot pretty-print nexp \"" ^ string_of_nexp full_nexp ^ "\""))
       in
       string ("'" ^ mangle_nexp full_nexp)
 
