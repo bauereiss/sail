@@ -1844,9 +1844,16 @@ let doc_ast_lem out_filename split_files base_imports extra_imports symbols ctx 
       let pp_typish name default =
         match KBindings.find_opt (mk_kid name) type_substs with
         | Some typ_arg ->
+            (* Expand type synonyms (e.g. a configuration-dependent address size), as type
+               variables of the instantiation are not in scope in the monad abbreviation. *)
+            let expand typ = try Env.expand_synonyms type_env typ with _ -> typ in
             if String.compare name "addr_size" == 0 then
-              doc_typ_lem_brackets params_to_print type_env (mk_typ (Typ_app (mk_id "bitvector", [typ_arg])))
-            else doc_typ_arg_lem params_to_print typ_arg
+              doc_typ_lem_brackets params_to_print type_env (expand (mk_typ (Typ_app (mk_id "bitvector", [typ_arg]))))
+            else (
+              match typ_arg with
+              | A_aux (A_typ typ, l) -> doc_typ_arg_lem params_to_print (A_aux (A_typ (expand typ), l))
+              | _ -> doc_typ_arg_lem params_to_print typ_arg
+            )
         | None -> string default
       in
       let pp_typ_or_unit name = pp_typish name "unit" in
