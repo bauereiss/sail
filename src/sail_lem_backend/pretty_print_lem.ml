@@ -467,7 +467,10 @@ let rec replace_typ_size ctxt env (Typ_aux (t, a) as typ) =
       match Util.option_all (List.map recur typs) with Some typs' -> Some (rewrap (Typ_tuple typs')) | None -> None
     )
   | Typ_app (id, args) when contains_t_pp_var ctxt typ -> (
-      match Util.option_all (List.map (replace_typ_arg_size ctxt env) args) with
+      (* Only arguments that appear in the Lem output need to be expressible. *)
+      let printed i = match Bindings.find_opt id ctxt.params_to_print with Some is -> Util.IntSet.mem i is | None -> true in
+      let replace_arg i arg = if printed i then replace_typ_arg_size ctxt env arg else Some arg in
+      match Util.option_all (List.mapi replace_arg args) with
       | Some args' -> Some (rewrap (Typ_app (id, args')))
       | None -> None
     )
