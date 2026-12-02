@@ -4363,9 +4363,7 @@ module ToplevelNexpRewrites = struct
                 (* Simplify first, so that e.g. "if 64 == 32 then 6 else 9"
                    is recognised as a constant. *)
                 let (A_aux (arg, l) as arg_full) =
-                  match arg_full with
-                  | A_aux (A_nexp nexp, l) -> A_aux (A_nexp (nexp_simp nexp), l)
-                  | _ -> arg_full
+                  match arg_full with A_aux (A_nexp nexp, l) -> A_aux (A_nexp (nexp_simp nexp), l) | _ -> arg_full
                 in
                 match arg with
                 | A_typ typ ->

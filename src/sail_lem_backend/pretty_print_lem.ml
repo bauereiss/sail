@@ -191,7 +191,9 @@ let doc_nexp_lem nexp =
         let mangle_arg (A_aux (arg, _)) =
           match arg with
           | A_nexp n -> mangle_nexp n
-          | _ -> raise (Reporting.err_unreachable l __POS__ ("cannot pretty-print nexp \"" ^ string_of_nexp full_nexp ^ "\""))
+          | _ ->
+              raise
+                (Reporting.err_unreachable l __POS__ ("cannot pretty-print nexp \"" ^ string_of_nexp full_nexp ^ "\""))
         in
         match nc with
         | NC_equal (a1, a2) -> mangle_arg a1 ^ "_eq_" ^ mangle_arg a2
@@ -204,7 +206,8 @@ let doc_nexp_lem nexp =
         | NC_or (nc1, nc2) -> mangle_nc nc1 ^ "_or_" ^ mangle_nc nc2
         | NC_true -> "true"
         | NC_false -> "false"
-        | _ -> raise (Reporting.err_unreachable l __POS__ ("cannot pretty-print nexp \"" ^ string_of_nexp full_nexp ^ "\""))
+        | _ ->
+            raise (Reporting.err_unreachable l __POS__ ("cannot pretty-print nexp \"" ^ string_of_nexp full_nexp ^ "\""))
       in
       string ("'" ^ mangle_nexp full_nexp)
 
@@ -468,7 +471,9 @@ let rec replace_typ_size ctxt env (Typ_aux (t, a) as typ) =
     )
   | Typ_app (id, args) when contains_t_pp_var ctxt typ -> (
       (* Only arguments that appear in the Lem output need to be expressible. *)
-      let printed i = match Bindings.find_opt id ctxt.params_to_print with Some is -> Util.IntSet.mem i is | None -> true in
+      let printed i =
+        match Bindings.find_opt id ctxt.params_to_print with Some is -> Util.IntSet.mem i is | None -> true
+      in
       let replace_arg i arg = if printed i then replace_typ_arg_size ctxt env arg else Some arg in
       match Util.option_all (List.mapi replace_arg args) with
       | Some args' -> Some (rewrap (Typ_app (id, args')))
