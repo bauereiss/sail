@@ -170,7 +170,32 @@ let rec run frame =
     - Calls an unsafe primop.
     - Throws an exception that isn't caught. *)
 
-let initial_state target ast env = Interpreter.initial_state ~registers:false ~fold_target:target ast env safe_primops
+(* For theorem prover targets, undefined values are nondeterministic choices, so they must not be
+   resolved to the interpreter's default values at compile time. *)
+let undefined_primops =
+  [
+    "undefined_unit";
+    "undefined_bit";
+    "undefined_bool";
+    "undefined_int";
+    "undefined_nat";
+    "undefined_range";
+    "undefined_real";
+    "undefined_string";
+    "undefined_bitvector";
+    "undefined_vector";
+    "undefined_list";
+  ]
+
+let theorem_prover_targets = ["lem"; "coq"; "rocq"; "lean"]
+
+let primops_for_target target =
+  if List.mem target theorem_prover_targets then
+    List.fold_left (fun m k -> StringMap.remove k m) safe_primops undefined_primops
+  else safe_primops
+
+let initial_state target ast env =
+  Interpreter.initial_state ~registers:false ~fold_target:target ast env (primops_for_target target)
 
 type fixed = { registers : tannot exp Bindings.t; fields : tannot exp Bindings.t Bindings.t }
 
@@ -267,8 +292,8 @@ let rw_exp fixed target ok not_ok istate =
         true_exp
     (* Keep the size casts inserted for theorem prover backends. *)
     | E_app (id, args)
-      when List.for_all is_constant args
-           && not (List.mem (string_of_id id) ["bitvector_cast_in"; "bitvector_cast_out"]) ->
+      when List.for_all is_constant args && not (List.mem (string_of_id id) ["bitvector_cast_in"; "bitvector_cast_out"])
+      ->
         evaluate e_aux annot
     | E_typ (typ, (E_aux (E_lit _, _) as lit)) ->
         ok ();
